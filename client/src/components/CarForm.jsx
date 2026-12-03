@@ -3,6 +3,8 @@ import { addCar, editCar, validateMileage } from "../api/vehicleApi";
 import "../styles/CarForm.css";
 import ConfirmationModal from "./ConfirmationModal";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+
 function CarForm({ onCancel, onSave, editingCarForm, carId }) {
 
     const [brand, setBrand] = useState("");
@@ -33,7 +35,13 @@ function CarForm({ onCancel, onSave, editingCarForm, carId }) {
             setImageName("");
 
             if (editingCarForm.carImageUrl) {
-                setImagePreview(`${editingCarForm.carImageUrl}`);
+                const imageUrl = editingCarForm.carImageUrl;
+
+                setImagePreview(
+                    imageUrl.startsWith("/uploads/")
+                        ? `${API_BASE_URL}${imageUrl}`
+                        : imageUrl
+                );
             } else {
                 setImagePreview("/images/generic_car.png");
             }
@@ -82,7 +90,7 @@ function CarForm({ onCancel, onSave, editingCarForm, carId }) {
         function validateYear() {
             if (!year) {
                 validationErrors.year = "Year cannot be empty";
-            }else if(Number(year) > new Date().getFullYear()){
+            } else if (Number(year) > new Date().getFullYear()) {
                 validationErrors.year = "Year cannot be in the future";
             }
         }

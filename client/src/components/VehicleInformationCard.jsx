@@ -1,5 +1,7 @@
 import "../styles/VehicleInfomationCard.css";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+
 function VehicleInformationCard({ brand, model, year, colour, currentMileage, onEdit, carImageUrl }) {
 
     return (
@@ -12,10 +14,16 @@ function VehicleInformationCard({ brand, model, year, colour, currentMileage, on
                 <button className="vehicle-info-edit" type="button" onClick={onEdit}>Edit</button>
             </div>
 
-            <img 
-            className="vehicle-info-image" 
-            src={carImageUrl ? `${carImageUrl}` : "/images/generic_car.png"} 
-            alt={`${year} ${brand} ${year}`}
+            <img
+                className="vehicle-info-image"
+                src={
+                    carImageUrl
+                        ? (carImageUrl.startsWith("/uploads/")
+                            ? `${API_BASE_URL}${carImageUrl}`
+                            : carImageUrl)
+                        : "/images/generic_car.png"
+                }
+                alt={`${year} ${brand} ${model}`}
             />
 
         </div>

@@ -1,9 +1,11 @@
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+
 // Get all cars tied to a specific user
 export async function getAllVehicles() { // Async functions performs work that takes time to prevent JS from blocking
 
     const token = localStorage.getItem("token");
 
-    const response = await fetch("/api/my-cars", { // Await means Pause this function until the 
+    const response = await fetch(`${API_BASE_URL}/api/my-cars`, { // Await means Pause this function until the 
         // backend replies with the JSON response body.
 
         method: "GET",
@@ -26,7 +28,7 @@ export async function addCar(carData) {
 
     const token = localStorage.getItem("token");
 
-    const response = await fetch("/api/my-cars", {
+    const response = await fetch(`${API_BASE_URL}/api/my-cars`, {
 
         method: "POST",
         body: carData,
@@ -48,7 +50,7 @@ export async function editCar(id, carData) {
 
     const token = localStorage.getItem("token");
 
-    const response = await fetch(`/api/my-cars/${id}`, {
+    const response = await fetch(`${API_BASE_URL}/api/my-cars/${id}`, {
 
         method: "PUT",
         body: carData,
@@ -75,7 +77,7 @@ export async function validateMileage(id, mileage) {
 
     const token = localStorage.getItem("token");
 
-    const response = await fetch(`/api/my-cars/${id}/mileage`, {
+    const response = await fetch(`${API_BASE_URL}/api/my-cars/${id}/mileage`, {
 
         method: "PUT",
         body: JSON.stringify({ mileage }),
@@ -100,7 +102,7 @@ export async function deleteCar(id) {
 
     const token = localStorage.getItem("token");
 
-    const response = await fetch(`/api/my-cars/${id}`, {
+    const response = await fetch(`${API_BASE_URL}/api/my-cars/${id}`, {
 
         method: "DELETE",
         headers: {
@@ -126,7 +128,7 @@ export async function searchVehicles(search) {
     }
 
     const response = await fetch(
-        `/api/my-cars/search?${params.toString()}`,
+        `${API_BASE_URL}/api/my-cars/search?${params.toString()}`,
         {
             method: "GET",
             headers: {

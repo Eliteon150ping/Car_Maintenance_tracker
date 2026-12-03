@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import ConfirmationModal from "./ConfirmationModal";
 import "../styles/VehicleCard.css"
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+
 function VehicleCard({ id, brand, model, year, currentMileage, onEdit, onDelete, carImageUrl }) {
 
     const [showConfirmationCard, setShowConfirmationCard] = useState(false);
@@ -15,7 +17,13 @@ function VehicleCard({ id, brand, model, year, currentMileage, onEdit, onDelete,
                     <div className="vehicle-card">
                         <img
                             className="vehicle-image"
-                            src={carImageUrl ? `${carImageUrl}` : "/images/generic_car.png"}
+                            src={
+                                carImageUrl
+                                    ? (carImageUrl.startsWith("/uploads/")
+                                        ? `${API_BASE_URL}${carImageUrl}`
+                                        : carImageUrl)
+                                    : "/images/generic_car.png"
+                            }
                             alt={`${year} ${brand} ${model}`}
                         />
                         <h3 className="vehicle-name">{year} {brand} {model}</h3>
