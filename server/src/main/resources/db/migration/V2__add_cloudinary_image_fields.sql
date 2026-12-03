@@ -1,0 +1,8 @@
+ALTER TABLE car
+ADD COLUMN IF NOT EXISTS car_image_url TEXT;
+
+ALTER TABLE car
+ALTER COLUMN car_image_url TYPE TEXT;
+
+ALTER TABLE car
+ADD COLUMN IF NOT EXISTS car_image_public_id VARCHAR(255);

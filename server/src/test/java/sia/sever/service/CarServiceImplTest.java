@@ -56,6 +56,9 @@ class CarServiceImplTest {
     @InjectMocks // Creates CarServiceImpl and injects the mocked repositories into it.
     private CarServiceImpl carService;
 
+    @Mock
+    private CloudinaryImageService cloudinaryImageService;
+
     @TempDir
     Path tempDir;
 
@@ -74,6 +77,12 @@ class CarServiceImplTest {
                 carService,
                 "uploadDir",
                 tempDir.toString()
+        );
+
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                carService,
+                "imageStorage",
+                "local"
         );
     }
 

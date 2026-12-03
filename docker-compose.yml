@@ -3,6 +3,8 @@ services:
   db:
     image: postgres:17
     container_name: car-maintenance-db
+    ports:
+      - "5433:5432"
     environment:
       POSTGRES_DB: Car_Maintenance_tracker
       POSTGRES_USER: ${DB_USERNAME}

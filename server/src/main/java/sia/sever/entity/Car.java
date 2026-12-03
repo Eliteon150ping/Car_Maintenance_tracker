@@ -28,8 +28,11 @@ public class Car {
     @Column(nullable = false)
     private int currentMileage;
 
-    @Column(nullable = true)
+    @Column(name = "car_image_url", columnDefinition = "TEXT")
     private String carImageUrl;
+
+    @Column(name = "car_image_public_id")
+    private String carImagePublicId;
 
     // Many cars belong to one user
     @ManyToOne
@@ -102,6 +105,10 @@ public class Car {
         return user;
     }
 
+    public String getCarImagePublicId() {
+        return carImagePublicId;
+    }
+
     //Setters
     public void setBrand(String brand){
         this.brand = brand;
@@ -129,6 +136,10 @@ public class Car {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public void setCarImagePublicId(String carImagePublicId) {
+        this.carImagePublicId = carImagePublicId;
     }
 }
 /*

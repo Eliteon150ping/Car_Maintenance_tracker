@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.context.annotation.Profile;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.List;
 
@@ -24,6 +25,9 @@ public class SecurityConfig {
 
     private final CustomUserDetailsService userService;
     private final JwtUtility jwtUtility;
+
+    @Value("${app.cors.allowed-origins}")
+    private List<String> allowedOrigins;
 
     public SecurityConfig(CustomUserDetailsService userService, JwtUtility jwtUtility) {
         this.userService = userService;
@@ -93,7 +97,7 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000", "http://192.168.1.11:3000")); // Trusted frontend URL to
+        configuration.setAllowedOrigins(allowedOrigins); // Trusted frontend URL to
         // accept requests
         // For get, post, put etc.
         configuration.setAllowedMethods(List.of("POST", "GET", "PUT", "DELETE", "OPTIONS"));

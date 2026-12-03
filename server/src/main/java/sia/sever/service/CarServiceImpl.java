@@ -42,15 +42,20 @@ public class CarServiceImpl implements CarService {
     // data given by the controller
     private final CarRepository carRepository;
     private final UserRepository userRepository;
+    private final CloudinaryImageService cloudinaryImageService;
 
     // Take the value of file.upload-dir from application.properties and put it into this variable.
     @Value("${file.upload-dir}")
     private String uploadDir;
 
+    @Value("${app.image-storage:local}")
+    private String imageStorage;
+
     @Autowired
-    public CarServiceImpl(CarRepository carRepository, UserRepository userRepository) {
+    public CarServiceImpl(CarRepository carRepository, UserRepository userRepository, CloudinaryImageService cloudinaryImageService) {
         this.carRepository = carRepository;
         this.userRepository = userRepository;
+        this.cloudinaryImageService = cloudinaryImageService;
     }
 
     // Mapper for DTO and service to return a car object to the frontend
@@ -78,19 +83,26 @@ public class CarServiceImpl implements CarService {
     }
 
     // Mapper to apply update DTO changes to an existing managed entity
-    private void updateEntityFromDTO(UpdateCarDTO updateCarDTO, Car existingCar, String imageUrl) {
+    private void updateEntityFromDTO(
+            UpdateCarDTO updateCarDTO,
+            Car existingCar,
+            UploadedImage uploadedImage) {
 
         if (updateCarDTO.getColour() != null) {
             existingCar.setColour(updateCarDTO.getColour());
         }
+
         if (updateCarDTO.getCurrentMileage() != null) {
             existingCar.setCurrentMileage(updateCarDTO.getCurrentMileage());
         }
 
         if (Boolean.TRUE.equals(updateCarDTO.getRemoveImage())) {
             existingCar.setCarImageUrl(null);
-        } else if (imageUrl != null) {
-            existingCar.setCarImageUrl(imageUrl);
+            existingCar.setCarImagePublicId(null);
+
+        } else if (uploadedImage != null) {
+            existingCar.setCarImageUrl(uploadedImage.url());
+            existingCar.setCarImagePublicId(uploadedImage.publicId());
         }
     }
 
@@ -101,9 +113,11 @@ public class CarServiceImpl implements CarService {
         User user = getAuthenticatedUser();
         convertToEntity.setUser(user);
 
-        String imageUrl = saveImage(image);
-        if (imageUrl != null) {
-            convertToEntity.setCarImageUrl(imageUrl);
+        UploadedImage uploadedImage = saveImage(image);
+
+        if (uploadedImage != null) {
+            convertToEntity.setCarImageUrl(uploadedImage.url());
+            convertToEntity.setCarImagePublicId(uploadedImage.publicId());
         }
 
         Car savedCar = carRepository.save(convertToEntity);
@@ -154,13 +168,7 @@ public class CarServiceImpl implements CarService {
         return UUID.randomUUID() + "." + imageFormat;
     }
 
-    // This generates a unique filename by keeping the original file extension
-    // and adding it to a randomly generated UUID.
-    private Path createFilePath(String fileName) {
-        return Paths.get(uploadDir).resolve(fileName);
-    }
-
-    private String saveImage(MultipartFile image) throws IOException {
+    private UploadedImage saveImage(MultipartFile image) throws IOException {
 
         // No image was provided.
         if (image == null || image.isEmpty()) {
@@ -250,34 +258,73 @@ public class CarServiceImpl implements CarService {
             );
         }
 
-        // Generate a filename using the detected image format.
+        // Generate a unique filename using the detected image format.
         String fileName = generateUniqueFileName(imageFormat);
 
-        // Create the upload directory if it doesn't exist.
-        Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
-        Files.createDirectories(uploadPath);
+        // Use local storage during development and Cloudinary in production.
+        if ("local".equalsIgnoreCase(imageStorage)) {
 
-        // Save the image.
-        Path filePath = uploadPath.resolve(fileName);
-        Files.write(filePath, imageBytes);
+            Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Files.createDirectories(uploadPath);
 
-        return "/uploads/cars/" + fileName;
+            Path filePath = uploadPath.resolve(fileName);
+            Files.write(filePath, imageBytes);
+
+            return new UploadedImage("/uploads/cars/" + fileName, null);
+        }
+
+        // Upload to Cloudinary.
+        if ("cloudinary".equalsIgnoreCase(imageStorage)) {
+
+            Map<?, ?> result = cloudinaryImageService.uploadImage(imageBytes);
+
+            String imageUrl = (String) result.get("secure_url");
+            String publicId = (String) result.get("public_id");
+
+            if (imageUrl == null || publicId == null) {
+                throw new IOException("Cloudinary did not return the expected image details");
+            }
+
+            return new UploadedImage(imageUrl, publicId);
+        }
+
+        throw new IllegalStateException("Unsupported image storage provider: " + imageStorage);
     }
 
-    private void deleteImage(String imageUrl) throws IOException {
+    private void deleteImage(String imageUrl, String publicId) throws IOException {
 
         if (imageUrl == null || imageUrl.isBlank()) {
             return;
         }
 
-        // Get the file name from the stored URL.
-        String fileName = Paths.get(imageUrl).getFileName().toString();
+        // Delete from Cloudinary in production.
+        if ("cloudinary".equalsIgnoreCase(imageStorage)) {
 
-        // Build the path to the image inside the upload directory.
-        Path filePath = createFilePath(fileName);
+            if (publicId != null && !publicId.isBlank()) {
+                cloudinaryImageService.deleteImage(publicId);
+            }
 
-        // Delete the file if it exists.
-        java.nio.file.Files.deleteIfExists(filePath);
+            return;
+        }
+
+        // Delete from local storage during development.
+        if ("local".equalsIgnoreCase(imageStorage)) {
+
+            String fileName = Paths.get(imageUrl).getFileName().toString();
+
+            Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Path filePath = uploadPath.resolve(fileName).normalize();
+
+            // Ensure the resolved path stays inside the upload directory.
+            if (!filePath.startsWith(uploadPath)) {
+                throw new IOException("Invalid image path");
+            }
+
+            Files.deleteIfExists(filePath);
+            return;
+        }
+
+        throw new IllegalStateException("Unsupported image storage provider: " + imageStorage);
     }
 
     // Get all cars
@@ -297,30 +344,67 @@ public class CarServiceImpl implements CarService {
         User user = getAuthenticatedUser();
         Map<String, String> errors = new HashMap<>();
 
-        // First Check if an entity exists before continuing with updating
+        // First check if an entity exists before continuing with updating.
         Car existingCar = getUserCar(id, user);
 
-        // Check if the new mileage is NOT lower than the current mileage
+        // Check if the new mileage is NOT lower than the current mileage.
         if (updatedCar.getCurrentMileage() != null && updatedCar.getCurrentMileage()
                 < existingCar.getCurrentMileage()) {
             errors.put("currentMileage", "Updated mileage cannot be less than current mileage");
         }
+
         if (!errors.isEmpty()) {
             throw new InvalidMileageException("Updated failed", errors);
         }
 
-        String oldImageUrl = existingCar.getCarImageUrl();
-        String imageUrl = saveImage(image);
+        String oldImagePublicId = existingCar.getCarImagePublicId();
 
-        updateEntityFromDTO(updatedCar, existingCar, imageUrl);
+        // Prevent a request from trying to upload and remove an image simultaneously.
+        if (Boolean.TRUE.equals(updatedCar.getRemoveImage())
+                && image != null && !image.isEmpty()) {
 
-        if (oldImageUrl != null &&
-                (Boolean.TRUE.equals(updatedCar.getRemoveImage()) || imageUrl != null)) {
-
-            deleteImage(oldImageUrl);
+            throw new ValidationException(
+                    "Image update failed",
+                    Map.of("image", "You cannot upload a new image and remove the existing image in the same request")
+            );
         }
 
-        Car updatedCarInfo = carRepository.save(existingCar);
+        String oldImageUrl = existingCar.getCarImageUrl();
+
+        // Upload the new image first, if one was provided.
+        UploadedImage uploadedImage = saveImage(image);
+
+        // Apply the requested changes to the existing car.
+        updateEntityFromDTO(updatedCar, existingCar, uploadedImage);
+
+        // Save the updated car before deleting the old image.
+        Car updatedCarInfo;
+
+        try {
+            updatedCarInfo = carRepository.save(existingCar);
+
+        } catch (RuntimeException exception) {
+
+            // If saving the car fails, remove the newly uploaded image.
+            if (uploadedImage != null) {
+                try {
+                    deleteImage(uploadedImage.url(), uploadedImage.publicId());
+
+                } catch (IOException cleanupException) {
+                    // Preserve the original database exception.
+                    exception.addSuppressed(cleanupException);
+                }
+            }
+
+            throw exception;
+        }
+
+        // Only delete the old image after the database save succeeds.
+        if (oldImageUrl != null &&
+                (Boolean.TRUE.equals(updatedCar.getRemoveImage()) || uploadedImage != null)) {
+            deleteImage(oldImageUrl, oldImagePublicId);
+        }
+
         return mapToCarResponseDTO(updatedCarInfo);
     }
 
@@ -349,10 +433,18 @@ public class CarServiceImpl implements CarService {
     @Override
     public void deleteCar(Long id) throws IOException {
         User user = getAuthenticatedUser();
-        // First check if an entity exists before trying to delete it
+
+        // First check if the car exists and belongs to the authenticated user.
         Car existingCar = getUserCar(id, user);
-        deleteImage(existingCar.getCarImageUrl());
+
+        String imageUrl = existingCar.getCarImageUrl();
+        String imagePublicId = existingCar.getCarImagePublicId();
+
+        // Delete the database record first.
         carRepository.delete(existingCar);
+
+        // Delete the associated image after the database deletion.
+        deleteImage(imageUrl, imagePublicId);
     }
 
     // Find a specific car by id
