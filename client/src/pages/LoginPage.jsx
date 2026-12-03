@@ -49,7 +49,7 @@ function LoginPage() {
             triggerShake();
         }
 
-        function triggerShake(){
+        function triggerShake() {
             setShake(true);
             setTimeout(() => {
                 setShake(false)
@@ -69,7 +69,7 @@ function LoginPage() {
 
                 <label className="form-field">Email
                     <input type="email"
-                        className={errors.email ? (shake ? `input-error input-shake` :`input-error`) : ""}
+                        className={errors.email ? (shake ? `input-error input-shake` : `input-error`) : ""}
                         placeholder="Enter your email address"
                         value={email}
                         onChange={(event) => setEmail(event.target.value)} />
@@ -100,6 +100,16 @@ function LoginPage() {
                 <p className="auth-link">Don't have an account? <Link to="/register">Make one here</Link></p>
 
             </form>
+
+            <div className="server-disclaimer">
+                <p>
+                    <strong>A quick note:</strong> Our server may go inactive after
+                    periods of inactivity. Your first login or registration attempt
+                    may therefore take up to 2 minutes to process while the server
+                    starts up. Subsequent requests should be faster.
+                </p>
+                <p>Thank you for your patience!</p>
+            </div>
         </div>
     );
 }

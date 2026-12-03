@@ -63,7 +63,7 @@ function RegisterPage() {
             triggerShake();
         }
 
-        function triggerShake(){
+        function triggerShake() {
             setShake(true);
             setTimeout(() => {
                 setShake(false);
@@ -127,6 +127,16 @@ function RegisterPage() {
 
                 <p className="auth-link">Already have an account? <Link to="/login">Login here</Link></p>
             </form>
+
+            <div className="server-disclaimer">
+                <p>
+                    <strong>A quick note:</strong> Our server may go inactive after
+                    periods of inactivity. Your first login or registration attempt
+                    may therefore take up to 2 minutes to process while the server
+                    starts up. Subsequent requests should be faster.
+                </p>
+                <p>Thank you for your patience!</p>
+            </div>
         </div>
     );
 }

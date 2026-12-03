@@ -113,6 +113,27 @@
     color: black;
 }
 
+.server-disclaimer {
+    margin-top: 20px;
+    padding: 12px 15px;
+    text-align: center;
+    color: #777;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.server-disclaimer p {
+    margin: 0 0 6px;
+}
+
+.server-disclaimer p:last-child {
+    margin-bottom: 0;
+}
+
+.server-disclaimer strong {
+    color: #555;
+}
+
 @media (max-width: 768px) {
     .password-input-container input {
         padding-right: 50px;

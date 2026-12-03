@@ -55,7 +55,8 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
-                                "/actuator/health")
+                                "/actuator/health",
+                                "/actuator/startup")
                         .permitAll()
                         // Everything else requires authentication
                         .anyRequest().authenticated()
